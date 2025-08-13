@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Soccer Car Championship</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #gameContainer {
+            position: relative;
+            border: 4px solid #fff;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        canvas {
+            display: block;
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            border-radius: 6px;
+        }
+
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        #controls {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            text-align: center;
+            font-size: 12px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+
+        #goalMessage {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #FFD700;
+            font-size: 48px;
+            font-weight: bold;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.8);
+            z-index: 20;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        #shop {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(145deg, #2c3e50, #34495e);
+            border: 3px solid #ecf0f1;
+            border-radius: 15px;
+            padding: 30px;
+            color: white;
+            text-align: center;
+            z-index: 30;
+            display: none;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            min-width: 400px;
+        }
+
+        #shop h2 {
+            color: #f39c12;
+            margin-top: 0;
+            font-size: 28px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+
+        .shop-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 15px 0;
+            padding: 15px;
+            background: rgba(52, 73, 94, 0.5);
+            border-radius: 10px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .shop-item:hover {
+            border-color: #3498db;
+            background: rgba(52, 152, 219, 0.2);
+        }
+
+        .shop-item.owned {
+            border-color: #27ae60;
+            background: rgba(39, 174, 96, 0.2);
+        }
+
+        .shop-item.selected {
+            border-color: #f39c12;
+            background: rgba(243, 156, 18, 0.2);
+        }
+
+        .car-preview {
+            width: 50px;
+            height: 30px;
+            margin-right: 15px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .shop-info {
+            flex: 1;
+            text-align: left;
+        }
+
+        .shop-info h3 {
+            margin: 0;
+            color: #ecf0f1;
+        }
+
+        .shop-info p {
+            margin: 5px 0 0 0;
+            color: #bdc3c7;
+            font-size: 14px;
+        }
+
+        .shop-price {
+            font-size: 18px;
+            font-weight: bold;
+            color: #f39c12;
+        }
+
+        .shop-button {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s ease;
+        }
+
+        .shop-button:hover {
+            background: #2980b9;
+        }
+
+        .shop-button:disabled {
+            background: #7f8c8d;
+            cursor: not-allowed;
+        }
+
+        .close-shop {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .close-shop:hover {
+            background: #c0392b;
+        }
+
+        .crowd-section {
+            position: absolute;
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+            border-radius: 5px;
+        }
+
+        .crowd-top {
+            top: -20px;
+            left: 100px;
+            right: 100px;
+            height: 15px;
+        }
+
+        .crowd-bottom {
+            bottom: -20px;
+            left: 100px;
+            right: 100px;
+            height: 15px;
+        }
+
+        .crowd-left {
+            left: -20px;
+            top: 50px;
+            bottom: 50px;
+            width: 15px;
+        }
+
+        .crowd-right {
+            right: -20px;
+            top: 50px;
+            bottom: 50px;
+            width: 15px;
+        }
+
+        @keyframes crowdCheer {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .cheering {
+            animation: crowdCheer 0.5s ease-in-out 3;
+        }
+
+        #currency {
+            position: absolute;
+            top: 50px;
+            left: 10px;
+            color: #f39c12;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+
+        #shopButton {
+            position: absolute;
+            top: 50px;
+            right: 10px;
+            background: #f39c12;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        #shopButton:hover {
+            background: #e67e22;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="900" height="600"></canvas>
+        
+        <div class="crowd-section crowd-top"></div>
+        <div class="crowd-section crowd-bottom"></div>
+        <div class="crowd-section crowd-left"></div>
+        <div class="crowd-section crowd-right"></div>
+        
+        <div id="ui">
+            <div>Player: <span id="playerScore">0</span></div>
+            <div>Time: <span id="timer">3:00</span></div>
+            <div>AI: <span id="aiScore">0</span></div>
+        </div>
+        
+        <div id="currency">💰 Coins: <span id="coinCount">100</span></div>
+        <button id="shopButton">🛒 SHOP</button>
+        
+        <div id="controls">
+            WASD/Arrow Keys: Move | Space: Boost | R: Reset Ball | Enter: Open Shop
+        </div>
+        
+        <div id="goalMessage">GOAL!</div>
+        
+        <div id="shop">
+            <button class="close-shop">&times;</button>
+            <h2>🏪 Car Shop</h2>
+            <div id="shopItems"></div>
+        </div>
+    </div>
+
+    <script>
+        class SoccerCarGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.width = this.canvas.width;
+                this.height = this.canvas.height;
+                
+                this.keys = {};
+                this.gameTime = 180;
+                this.playerScore = 0;
+                this.aiScore = 0;
+                this.coins = 100;
+                
+                this.initializeShop();
+                this.setupEventListeners();
+                this.initializeGame();
+                this.gameLoop();
+                this.updateTimer();
+            }
+
+            initializeShop() {
+                this.carTypes = {
+                    basic: {
+                        name: "Basic Car",
+                        description: "Standard performance",
+                        price: 0,
+                        maxSpeed: 4,
+                        acceleration: 0.3,
+                        color: '#FF4444',
+                        design: 'basic',
+                        owned: true,
+                        selected: true
+                    },
+                    sports: {
+                        name: "Sports Car",
+                        description: "Higher speed, good handling",
+                        price: 50,
+                        maxSpeed: 5,
+                        acceleration: 0.35,
+                        color: '#FF6600',
+                        design: 'sports',
+                        owned: false,
+                        selected: false
+                    },
+                    racing: {
+                        name: "Racing Car",
+                        description: "Maximum speed and acceleration",
+                        price: 150,
+                        maxSpeed: 6,
+                        acceleration: 0.4,
+                        color: '#FF0066',
+                        design: 'racing',
+                        owned: false,
+                        selected: false
+                    },
+                    tank: {
+                        name: "Tank Car",
+                        description: "Slower but pushes ball harder",
+                        price: 100,
+                        maxSpeed: 3,
+                        acceleration: 0.25,
+                        color: '#666666',
+                        design: 'tank',
+                        owned: false,
+                        selected: false,
+                        ballPower: 1.5
+                    },
+                    electric: {
+                        name: "Electric Car",
+                        description: "Fast boost recharge",
+                        price: 120,
+                        maxSpeed: 4.5,
+                        acceleration: 0.32,
+                        color: '#00FF88',
+                        design: 'electric',
+                        owned: false,
+                        selected: false,
+                        boostRecharge: 1.0
+                    }
+                };
+                
+                this.renderShop();
+            }
+
+            renderShop() {
+                const shopItems = document.getElementById('shopItems');
+                shopItems.innerHTML = '';
+                
+                Object.keys(this.carTypes).forEach(carKey => {
+                    const car = this.carTypes[carKey];
+                    const item = document.createElement('div');
+                    item.className = `shop-item ${car.owned ? 'owned' : ''} ${car.selected ? 'selected' : ''}`;
+                    
+                    item.innerHTML = `
+                        <div class="car-preview" style="background: ${car.color}; border: 2px solid #333;"></div>
+                        <div class="shop-info">
+                            <h3>${car.name}</h3>
+                            <p>${car.description}</p>
+                        </div>
+                        <div class="shop-price">${car.price > 0 ? car.price + ' coins' : 'FREE'}</div>
+                        <button class="shop-button" onclick="game.handleShopAction('${carKey}')" 
+                                ${!car.owned && this.coins < car.price ? 'disabled' : ''}>
+                            ${car.selected ? 'SELECTED' : car.owned ? 'SELECT' : 'BUY'}
+                        </button>
+                    `;
+                    
+                    shopItems.appendChild(item);
+                });
+            }
+
+            handleShopAction(carKey) {
+                const car = this.carTypes[carKey];
+                
+                if (!car.owned && this.coins >= car.price) {
+                    // Buy car
+                    this.coins -= car.price;
+                    car.owned = true;
+                    document.getElementById('coinCount').textContent = this.coins;
+                } else if (car.owned && !car.selected) {
+                    // Select car
+                    Object.keys(this.carTypes).forEach(key => {
+                        this.carTypes[key].selected = false;
+                    });
+                    car.selected = true;
+                    this.updatePlayerCar();
+                }
+                
+                this.renderShop();
+            }
+
+            updatePlayerCar() {
+                const selectedCar = Object.values(this.carTypes).find(car => car.selected);
+                this.player.maxSpeed = selectedCar.maxSpeed;
+                this.player.acceleration = selectedCar.acceleration;
+                this.player.color = selectedCar.color;
+                this.player.design = selectedCar.design;
+                this.player.ballPower = selectedCar.ballPower || 1.0;
+                this.player.boostRecharge = selectedCar.boostRecharge || 0.5;
+            }
+
+            setupEventListeners() {
+                window.addEventListener('keydown', (e) => {
+                    this.keys[e.code] = true;
+                    if (e.code === 'Enter') {
+                        this.toggleShop();
+                    }
+                    e.preventDefault();
+                });
+                
+                window.addEventListener('keyup', (e) => {
+                    this.keys[e.code] = false;
+                    e.preventDefault();
+                });
+
+                document.getElementById('shopButton').addEventListener('click', () => {
+                    this.toggleShop();
+                });
+
+                document.querySelector('.close-shop').addEventListener('click', () => {
+                    this.toggleShop();
+                });
+            }
+
+            toggleShop() {
+                const shop = document.getElementById('shop');
+                shop.style.display = shop.style.display === 'block' ? 'none' : 'block';
+            }
+
+            initializeGame() {
+                // Player car
+                this.player = {
+                    x: 150,
+                    y: this.height / 2,
+                    width: 40,
+                    height: 20,
+                    angle: 0,
+                    speed: 0,
+                    maxSpeed: 4,
+                    acceleration: 0.3,
+                    friction: 0.85,
+                    boost: 100,
+                    maxBoost: 100,
+                    boostRecharge: 0.5,
+                    color: '#FF4444',
+                    design: 'basic',
+                    ballPower: 1.0
+                };
+
+                // AI cars with better ball interaction
+                this.aiCars = [
+                    {
+                        x: 750,
+                        y: this.height / 2,
+                        width: 40,
+                        height: 20,
+                        angle: Math.PI,
+                        speed: 0,
+                        maxSpeed: 3.5,
+                        acceleration: 0.28,
+                        friction: 0.85,
+                        color: '#4444FF',
+                        design: 'sports',
+                        target: null,
+                        lastBallHit: 0,
+                        ballPower: 1.2
+                    },
+                    {
+                        x: 600,
+                        y: 200,
+                        width: 40,
+                        height: 20,
+                        angle: Math.PI,
+                        speed: 0,
+                        maxSpeed: 3,
+                        acceleration: 0.25,
+                        friction: 0.85,
+                        color: '#44FF44',
+                        design: 'basic',
+                        target: null,
+                        lastBallHit: 0,
+                        ballPower: 1.0
+                    }
+                ];
+
+                // Ball
+                this.ball = {
+                    x: this.width / 2,
+                    y: this.height / 2,
+                    radius: 15,
+                    vx: 0,
+                    vy: 0,
+                    friction: 0.98,
+                    bounce: 0.8,
+                    color: '#FFFFFF',
+                    lastHitBy: null
+                };
+
+                // Goals
+                this.goals = [
+                    { x: 0, y: this.height / 2 - 80, width: 20, height: 160, team: 'ai' },
+                    { x: this.width - 20, y: this.height / 2 - 80, width: 20, height: 160, team: 'player' }
+                ];
+            }
+
+            update() {
+                this.updatePlayer();
+                this.updateAI();
+                this.updateBall();
+                this.checkCollisions();
+                this.checkGoals();
+                
+                if (this.keys['KeyR']) {
+                    this.resetBall();
+                }
+            }
+
+            updatePlayer() {
+                const car = this.player;
+                
+                // Rotation
+                if (this.keys['KeyA'] || this.keys['ArrowLeft']) {
+                    car.angle -= 0.1;
+                }
+                if (this.keys['KeyD'] || this.keys['ArrowRight']) {
+                    car.angle += 0.1;
+                }
+                
+                // Movement
+                let accelerating = false;
+                if (this.keys['KeyW'] || this.keys['ArrowUp']) {
+                    car.speed += car.acceleration;
+                    accelerating = true;
+                }
+                if (this.keys['KeyS'] || this.keys['ArrowDown']) {
+                    car.speed -= car.acceleration;
+                    accelerating = true;
+                }
+                
+                // Boost
+                const boosting = this.keys['Space'] && car.boost > 0;
+                if (boosting && accelerating) {
+                    car.speed *= 1.5;
+                    car.boost -= 2;
+                } else {
+                    car.boost = Math.min(car.maxBoost, car.boost + car.boostRecharge);
+                }
+                
+                car.speed = Math.max(-car.maxSpeed, Math.min(car.maxSpeed, car.speed));
+                car.speed *= car.friction;
+                
+                car.x += Math.cos(car.angle) * car.speed;
+                car.y += Math.sin(car.angle) * car.speed;
+                
+                this.keepInBounds(car);
+            }
+
+            updateAI() {
+                this.aiCars.forEach(car => {
+                    const now = Date.now();
+                    
+                    // Enhanced AI: predict ball movement and aim for goal
+                    let targetX = this.ball.x + this.ball.vx * 10; // Predict ball position
+                    let targetY = this.ball.y + this.ball.vy * 10;
+                    
+                    // If ball is moving slowly or AI hasn't hit ball recently, go for it
+                    const ballSpeed = Math.sqrt(this.ball.vx * this.ball.vx + this.ball.vy * this.ball.vy);
+                    const timeSinceHit = now - car.lastBallHit;
+                    
+                    if (ballSpeed < 1 || timeSinceHit > 2000) {
+                        // Go directly for ball
+                        targetX = this.ball.x;
+                        targetY = this.ball.y;
+                    } else if (this.ball.x < this.width / 2) {
+                        // Ball is on left side, try to hit it toward player goal
+                        targetX = this.ball.x - 30;
+                        targetY = this.ball.y;
+                    }
+                    
+                    const dx = targetX - car.x;
+                    const dy = targetY - car.y;
+                    const targetAngle = Math.atan2(dy, dx);
+                    
+                    // Smooth rotation
+                    let angleDiff = targetAngle - car.angle;
+                    while (angleDiff > Math.PI) angleDiff -= 2 * Math.PI;
+                    while (angleDiff < -Math.PI) angleDiff += 2 * Math.PI;
+                    
+                    car.angle += Math.sign(angleDiff) * Math.min(Math.abs(angleDiff), 0.08);
+                    
+                    // Smart movement
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance > 40) {
+                        car.speed += car.acceleration;
+                    } else if (distance > 20) {
+                        car.speed += car.acceleration * 0.7;
+                    } else {
+                        car.speed *= 0.9;
+                    }
+                    
+                    car.speed = Math.max(-car.maxSpeed, Math.min(car.maxSpeed, car.speed));
+                    car.speed *= car.friction;
+                    
+                    car.x += Math.cos(car.angle) * car.speed;
+                    car.y += Math.sin(car.angle) * car.speed;
+                    
+                    this.keepInBounds(car);
+                });
+            }
+
+            updateBall() {
+                this.ball.x += this.ball.vx;
+                this.ball.y += this.ball.vy;
+                
+                this.ball.vx *= this.ball.friction;
+                this.ball.vy *= this.ball.friction;
+                
+                // Wall bouncing
+                if (this.ball.y - this.ball.radius <= 0 || this.ball.y + this.ball.radius >= this.height) {
+                    this.ball.vy *= -this.ball.bounce;
+                    this.ball.y = Math.max(this.ball.radius, Math.min(this.height - this.ball.radius, this.ball.y));
+                }
+                
+                if (this.ball.x - this.ball.radius <= 0) {
+                    if (this.ball.y < this.height / 2 - 80 || this.ball.y > this.height / 2 + 80) {
+                        this.ball.vx *= -this.ball.bounce;
+                        this.ball.x = this.ball.radius;
+                    }
+                }
+                if (this.ball.x + this.ball.radius >= this.width) {
+                    if (this.ball.y < this.height / 2 - 80 || this.ball.y > this.height / 2 + 80) {
+                        this.ball.vx *= -this.ball.bounce;
+                        this.ball.x = this.width - this.ball.radius;
+                    }
+                }
+            }
+
+            checkCollisions() {
+                this.checkCarBallCollision(this.player);
+                
+                this.aiCars.forEach(car => {
+                    this.checkCarBallCollision(car);
+                });
+            }
+
+            checkCarBallCollision(car) {
+                const dx = this.ball.x - car.x;
+                const dy = this.ball.y - car.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                const minDistance = this.ball.radius + Math.max(car.width, car.height) / 2;
+                
+                if (distance < minDistance) {
+                    const angle = Math.atan2(dy, dx);
+                    const pushDistance = minDistance - distance;
+                    
+                    this.ball.x += Math.cos(angle) * pushDistance;
+                    this.ball.y += Math.sin(angle) * pushDistance;
+                    
+                    // Enhanced momentum transfer
+                    const carVx = Math.cos(car.angle) * car.speed;
+                    const carVy = Math.sin(car.angle) * car.speed;
+                    const ballPower = car.ballPower || 1.0;
+                    
+                    this.ball.vx += carVx * 0.4 * ballPower;
+                    this.ball.vy += carVy * 0.4 * ballPower;
+                    
+                    // Update last hit time for AI
+                    if (car.lastBallHit !== undefined) {
+                        car.lastBallHit = Date.now();
+                    }
+                    
+                    // Limit ball speed
+                    const ballSpeed = Math.sqrt(this.ball.vx * this.ball.vx + this.ball.vy * this.ball.vy);
+                    if (ballSpeed > 10) {
+                        this.ball.vx = (this.ball.vx / ballSpeed) * 10;
+                        this.ball.vy = (this.ball.vy / ballSpeed) * 10;
+                    }
+                    
+                    this.ball.lastHitBy = car === this.player ? 'player' : 'ai';
+                }
+            }
+
+            checkGoals() {
+                this.goals.forEach(goal => {
+                    if (this.ball.x >= goal.x && this.ball.x <= goal.x + goal.width &&
+                        this.ball.y >= goal.y && this.ball.y <= goal.y + goal.height) {
+                        
+                        if (goal.team === 'player') {
+                            this.playerScore++;
+                            this.coins += 10; // Reward for scoring
+                            document.getElementById('playerScore').textContent = this.playerScore;
+                            document.getElementById('coinCount').textContent = this.coins;
+                        } else {
+                            this.aiScore++;
+                            document.getElementById('aiScore').textContent = this.aiScore;
+                        }
+                        
+                        this.showGoalMessage();
+                        this.makesCrowdCheer();
+                        this.resetBall();
+                    }
+                });
+            }
+
+            showGoalMessage() {
+                const goalMsg = document.getElementById('goalMessage');
+                goalMsg.style.opacity = '1';
+                setTimeout(() => {
+                    goalMsg.style.opacity = '0';
+                }, 2000);
+            }
+
+            makesCrowdCheer() {
+                const crowds = document.querySelectorAll('.crowd-section');
+                crowds.forEach(crowd => {
+                    crowd.classList.add('cheering');
+                    setTimeout(() => {
+                        crowd.classList.remove('cheering');
+                    }, 1500);
+                });
+            }
+
+            resetBall() {
+                this.ball.x = this.width / 2;
+                this.ball.y = this.height / 2;
+                this.ball.vx = (Math.random() - 0.5) * 2;
+                this.ball.vy = (Math.random() - 0.5) * 2;
+                this.ball.lastHitBy = null;
+            }
+
+            keepInBounds(car) {
+                car.x = Math.max(car.width / 2, Math.min(this.width - car.width / 2, car.x));
+                car.y = Math.max(car.height / 2, Math.min(this.height - car.height / 2, car.y));
+            }
+
+            updateTimer() {
+                setInterval(() => {
+                    if (this.gameTime > 0) {
+                        this.gameTime--;
+                        const minutes = Math.floor(this.gameTime / 60);
+                        const seconds = this.gameTime % 60;
+                        document.getElementById('timer').textContent = 
+                            `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                    }
+                }, 1000);
+            }
+
+            render() {
+                this.ctx.fillStyle = '#4CAF50';
+                this.ctx.fillRect(0, 0, this.width, this.height);
+                
+                this.drawField();
+                this.drawGoals();
+                this.drawCar(this.player);
+                this.aiCars.forEach(car => this.drawCar(car));
+                this.drawBall();
+                this.drawBoostBar();
+            }
+
+            drawField() {
+                this.ctx.strokeStyle = '#FFFFFF';
+                this.ctx.lineWidth = 3;
+                
+                this.ctx.beginPath();
+                this.ctx.arc(this.width / 2, this.height / 2, 60, 0, Math.PI * 2);
+                this.ctx.stroke();
+                
+                this.ctx.beginPath();
+                this.ctx.moveTo(this.width / 2, 0);
+                this.ctx.lineTo(this.width / 2, this.height);
+                this.ctx.stroke();
+                
+                this.ctx.strokeRect(0, this.height / 2 - 120, 120, 240);
+                this.ctx.strokeRect(this.width - 120, this.height / 2 - 120, 120, 240);
+            }
+
+            drawGoals() {
+                this.ctx.fillStyle = '#333333';
+                this.goals.forEach(goal => {
+                    this.ctx.fillRect(goal.x, goal.y, goal.width, goal.height);
+                });
+            }
+
+            drawCar(car) {
+                this.ctx.save();
+                this.ctx.translate(car.x, car.y);
+                this.ctx.rotate(car.angle);
+                
+                // Enhanced car designs
+                if (car.design === 'sports' || car.design === 'racing') {
+                    // Sports/Racing car - sleeker design
+                    this.ctx.fillStyle = car.color;
+                    this.ctx.fillRect(-car.width / 2, -car.height / 2, car.width, car.height);
+                    
+                    // Racing stripes
+                    this.ctx.fillStyle = '#FFFFFF';
+                    this.ctx.fillRect(-car.width / 4, -car.height / 2, 3, car.height);
+                    this.ctx.fillRect(car.width / 4 - 3, -car.height / 2, 3, car.height);
+                    
+                    // Spoiler for racing car
+                    if (car.design === 'racing') {
+                        this.ctx.fillStyle = '#000000';
+                        this.ctx.fillRect(-car.width / 2 - 5, -car.height / 3, 8, car.height / 1.5);
+                    }
+                } else if (car.design === 'tank') {
+                    // Tank design - bulkier
+                    this.ctx.fillStyle = car.color;
+                    this.ctx.fillRect(-car.width / 2, -car.height / 2, car.width, car.height);
+                    
+                    // Tank treads
+                    this.ctx.fillStyle = '#333333';
+                    this.ctx.fillRect(-car.width / 2, -car.height / 2 - 3, car.width, 3);
+                    this.ctx.fillRect(-car.width / 2, car.height / 2, car.width, 3);
+                    
+                    // Tank cannon
+                    this.ctx.fillStyle = '#666666';
+                    this.ctx.fillRect(car.width / 2, -2, 10, 4);
+                } else if (car.design === 'electric') {
+                    // Electric car - futuristic design
+                    this.ctx.fillStyle = car.color;
+                    this.ctx.fillRect(-car.width / 2, -car.height / 2, car.width, car.height);
+                    
+                    // Electric glow effect
+                    this.ctx.shadowColor = car.color;
+                    this.ctx.shadowBlur = 10;
+                    this.ctx.fillRect(-car.width / 2, -car.height / 2, car.width, car.height);
+                    this.ctx.shadowBlur = 0;
+                    
+                    // Lightning bolt design
+                    this.ctx.fillStyle = '#FFFF00';
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(-5, -8);
+                    this.ctx.lineTo(0, -3);
+                    this.ctx.lineTo(-3, -3);
+                    this.ctx.lineTo(3, 2);
+                    this.ctx.lineTo(5, 8);
+                    this.ctx.lineTo(0, 3);
+                    this.ctx.lineTo(3, 3);
+                    this.ctx.lineTo(-3, -2);
+                    this.ctx.closePath();
+                    this.ctx.fill();
+                } else {
+                    // Basic car design
+                    this.ctx.fillStyle = car.color;
+                    this.ctx.fillRect(-car.width / 2, -car.height / 2, car.width, car.height);
+                }
+                
+                // Common car elements
+                this.ctx.fillStyle = '#000000';
+                
+                // Windows
+                this.ctx.fillRect(-car.width / 4, -car.height / 3, car.width / 2, car.height / 1.5);
+                
+                // Wheels
+                this.ctx.fillRect(-car.width / 2 + 3, -car.height / 2 - 2, 6, 4);
+                this.ctx.fillRect(-car.width / 2 + 3, car.height / 2 - 2, 6, 4);
+                this.ctx.fillRect(car.width / 2 - 9, -car.height / 2 - 2, 6, 4);
+                this.ctx.fillRect(car.width / 2 - 9, car.height / 2 - 2, 6, 4);
+                
+                // Headlights
+                this.ctx.fillStyle = '#FFFF88';
+                this.ctx.fillRect(car.width / 2 - 2, -car.height / 4, 4, 2);
+                this.ctx.fillRect(car.width / 2 - 2, car.height / 4 - 2, 4, 2);
+                
+                this.ctx.restore();
+            }
+
+            drawBall() {
+                // Ball shadow
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                this.ctx.beginPath();
+                this.ctx.ellipse(this.ball.x + 3, this.ball.y + 3, this.ball.radius, this.ball.radius * 0.6, 0, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Ball
+                this.ctx.fillStyle = this.ball.color;
+                this.ctx.beginPath();
+                this.ctx.arc(this.ball.x, this.ball.y, this.ball.radius, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Ball pattern - soccer ball hexagons
+                this.ctx.strokeStyle = '#000000';
+                this.ctx.lineWidth = 2;
+                
+                // Center hexagon
+                this.ctx.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i * Math.PI) / 3;
+                    const x = this.ball.x + Math.cos(angle) * (this.ball.radius * 0.3);
+                    const y = this.ball.y + Math.sin(angle) * (this.ball.radius * 0.3);
+                    if (i === 0) this.ctx.moveTo(x, y);
+                    else this.ctx.lineTo(x, y);
+                }
+                this.ctx.closePath();
+                this.ctx.stroke();
+                
+                // Outer pattern lines
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i * Math.PI) / 3;
+                    const x1 = this.ball.x + Math.cos(angle) * (this.ball.radius * 0.3);
+                    const y1 = this.ball.y + Math.sin(angle) * (this.ball.radius * 0.3);
+                    const x2 = this.ball.x + Math.cos(angle) * (this.ball.radius * 0.8);
+                    const y2 = this.ball.y + Math.sin(angle) * (this.ball.radius * 0.8);
+                    
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(x1, y1);
+                    this.ctx.lineTo(x2, y2);
+                    this.ctx.stroke();
+                }
+            }
+
+            drawBoostBar() {
+                const barWidth = 100;
+                const barHeight = 10;
+                const x = 10;
+                const y = this.height - 30;
+                
+                // Background
+                this.ctx.fillStyle = '#333333';
+                this.ctx.fillRect(x, y, barWidth, barHeight);
+                
+                // Boost level
+                this.ctx.fillStyle = this.player.boost > 20 ? '#00FF00' : '#FF0000';
+                this.ctx.fillRect(x, y, (this.player.boost / this.player.maxBoost) * barWidth, barHeight);
+                
+                // Border
+                this.ctx.strokeStyle = '#FFFFFF';
+                this.ctx.lineWidth = 1;
+                this.ctx.strokeRect(x, y, barWidth, barHeight);
+                
+                // Label
+                this.ctx.fillStyle = '#FFFFFF';
+                this.ctx.font = '12px Arial';
+                this.ctx.fillText('BOOST', x, y - 5);
+            }
+
+            gameLoop() {
+                this.update();
+                this.render();
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+
+        // Global game instance
+        let game;
+
+        // Start the game
+        window.addEventListener('load', () => {
+            game = new SoccerCarGame();
+        });
+    </script>
+</body>
+</html>
